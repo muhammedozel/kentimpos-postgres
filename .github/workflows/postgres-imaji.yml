@@ -1,0 +1,72 @@
+# KentimPOS üretim veritabanı imajını kurar, duman testini yapar ve GitHub Container Registry'ye (ghcr.io) gönderir.
+# Zamanlanmış çalışmaz: güvenlik taramasında düzeltilebilir bulgu çıkınca elle çalıştırılır; ardından veritabanı
+# Coolify'da yeniden başlatılır (yeni imaj o zaman devreye girer, yaklaşık 10 saniye kesinti).
+#
+# Etiketler: `18-alpine` (her derlemede yenilenir; Coolify bunu kullanır) ve `18-alpine-<çalışma no>` (sabit kopya).
+name: Postgres imajı
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postgres-imaji
+  cancel-in-progress: false
+
+jobs:
+  derle:
+    name: Derle, dene, gönder
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Kaynağı indir
+        uses: actions/checkout@v4
+
+      - name: Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: ghcr.io girişi
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Derle (yerel kopya)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: kentimpos-postgres:kontrol
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Duman testi
+        run: |
+          docker run -d --name pg-kontrol -e POSTGRES_PASSWORD=kontrol kentimpos-postgres:kontrol
+          for i in $(seq 1 30); do
+            if docker exec pg-kontrol pg_isready -U postgres -q; then break; fi
+            sleep 1
+          done
+          docker exec pg-kontrol pg_isready -U postgres
+          docker exec pg-kontrol postgres --version
+          test "$(docker exec pg-kontrol psql -U postgres -Atc 'select 1')" = "1"
+          docker exec pg-kontrol sh -c 'test "$(command -v gosu)" = /usr/bin/gosu'
+          docker rm -f pg-kontrol
+
+      - name: Gönder
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/kentimpos-postgres:18-alpine
+            ghcr.io/${{ github.repository_owner }}/kentimpos-postgres:18-alpine-${{ github.run_number }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          provenance: false
