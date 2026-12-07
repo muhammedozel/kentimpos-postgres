@@ -6,7 +6,7 @@ KentimPOS üretim veritabanının Docker imajı: resmî `postgres:18-alpine`, ü
 
 Resmî imaj, Alpine depolarında düzeltmesi çıkmış paketleri (openssl, libxml2, busybox…) bir sonraki yeniden derlemesine kadar eski sürümle taşır; güvenlik taraması bu yüzden düzeltilebilir bulgular gösterir. PostgreSQL'in kendisi değişmez: resmî imajdaki derlemedir, sürüm ve veri uyumu aynıdır.
 
-`gosu` aracı resmî imajda eski bir Go sürümüyle derlenmiş tek dosyadır ve onlarca bulgu üretir; yerine Alpine'ın paketi konur.
+`gosu` Go ile derlenmiş tek dosyadır ve gömülü Go kütüphaneleri yüzünden bulgu üretir (Alpine paketi bile); yerine Go içermeyen `su-exec` (aynı söz dizimi) `gosu` adıyla konur, imajda Go ikilisi kalmaz.
 
 ## Yeniden derleme
 

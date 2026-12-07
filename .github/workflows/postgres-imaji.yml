@@ -55,7 +55,8 @@ jobs:
           docker exec pg-kontrol pg_isready -U postgres
           docker exec pg-kontrol postgres --version
           test "$(docker exec pg-kontrol psql -U postgres -Atc 'select 1')" = "1"
-          docker exec pg-kontrol sh -c 'test "$(command -v gosu)" = /usr/bin/gosu'
+          docker exec pg-kontrol sh -c 'test "$(readlink -f "$(command -v gosu)")" = /sbin/su-exec'
+          test "$(docker exec pg-kontrol stat -c %U /proc/1)" = postgres
           docker rm -f pg-kontrol
 
       - name: Gönder
