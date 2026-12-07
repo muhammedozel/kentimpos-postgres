@@ -49,10 +49,10 @@ jobs:
         run: |
           docker run -d --name pg-kontrol -e POSTGRES_PASSWORD=kontrol kentimpos-postgres:kontrol
           for i in $(seq 1 30); do
-            if docker exec pg-kontrol pg_isready -U postgres -q; then break; fi
+            if docker exec pg-kontrol pg_isready -h 127.0.0.1 -U postgres -q; then break; fi
             sleep 1
           done
-          docker exec pg-kontrol pg_isready -U postgres
+          docker exec pg-kontrol pg_isready -h 127.0.0.1 -U postgres
           docker exec pg-kontrol postgres --version
           test "$(docker exec pg-kontrol psql -U postgres -Atc 'select 1')" = "1"
           docker exec pg-kontrol sh -c 'test "$(readlink -f "$(command -v gosu)")" = /sbin/su-exec'
